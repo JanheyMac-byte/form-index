@@ -7,6 +7,7 @@ const categories = {
   web: "网页设计",
   aesthetic: "审美网页",
   type: "字体与排版",
+  tools: "AI与建站工具",
   other: "其他"
 };
 
@@ -28,7 +29,17 @@ const aestheticSites = [
   ["eames-institute","Eames Institute","https://www.eamesinstitute.org/collection/","aesthetic","参考设计档案的产品摄影、留白和藏品编排。","EI"],
   ["koto","Koto","https://koto.com/","aesthetic","参考大字号排版、明快配色和品牌案例的图文节奏。","K"]
 ].map(makeSite);
-const seed = [...featuredSites, ...aestheticSites];
+const curatedSites = [
+  ["gtn9","古田路9号","https://www.gtn9.com/index.aspx","graphic","品牌设计案例平台，查找标志、VI、包装与文创设计参考。","G9"],
+  ["topys","TOPYS","https://www.topys.cn/","visual","创意内容平台，阅读设计、艺术、商业案例与创作者访谈。","T"],
+  ["dribbble","Dribbble","https://dribbble.com/","ux","设计师作品社区，参考 UI 界面、网页、品牌和插画作品。","Dr"],
+  ["minimal-gallery","Minimal Gallery","https://minimal.gallery/","web","精选网页案例库，参考简洁布局、字体排版与页面结构。","MG"],
+  ["the-index","THE INDEX","https://theindex.website/","graphic","创意团队索引，发现全球设计工作室、独立设计师与字体厂商。","TI"],
+  ["sakaria","Sakaria Studio","https://www.sakaria.se/","aesthetic","设计工作室作品集，参考品牌视觉识别、展览视觉与艺术编排。","S"],
+  ["toiletpaper","TOILETPAPER Magazine","https://www.toiletpapermagazine.org/","visual","艺术摄影杂志，从超现实图像、色彩碰撞与构图中寻找视觉灵感。","TP"],
+  ["motionsites","MotionSites","https://motionsites.ai/","tools","AI 建站提示词与模板库，参考落地页、3D 互动和网页背景效果。","MS"]
+].map(makeSite);
+const seed = [...featuredSites, ...aestheticSites, ...curatedSites];
 const legacyDescriptions = {
   "pinterest": "蒐集圖片參考，整理自己的靈感板。",
   "museum": "瀏覽當代平面設計與字體項目。",
@@ -69,7 +80,7 @@ const icon = name => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
 const bundledPreviews = {};
 const defaultFigma = "https://www.figma.com/";
 const storageKey = "form-index.settings.v1";
-const catalogVersion = 1;
+const catalogVersion = 2;
 const darkMode = matchMedia("(prefers-color-scheme: dark)");
 const escapeText = (value = "") => String(value).replace(/[&<>"']/g, char => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -93,9 +104,13 @@ function readState() {
   });
   const needsDescriptionUpdate = savedSites && sites.some((site, index) => site !== savedSites[index]);
   if (needsCatalogUpdate) {
+    const additions = [
+      ...((saved.catalogVersion ?? 0) < 1 ? aestheticSites : []),
+      ...curatedSites
+    ];
     const ids = new Set(savedSites.map(site => site.id));
-    const urls = new Set(savedSites.map(site => normalizeUrl(site.url)));
-    sites = [...sites, ...aestheticSites.filter(site => !ids.has(site.id) && !urls.has(site.url))];
+    const urls = new Set(savedSites.map(site => catalogUrlKey(site.url)));
+    sites = [...sites, ...additions.filter(site => !ids.has(site.id) && !urls.has(catalogUrlKey(site.url)))];
   }
   const settings = {
     sites,
@@ -185,6 +200,13 @@ function normalizeUrl(value) {
   } catch {
     return "";
   }
+}
+
+function catalogUrlKey(value) {
+  const normalized = normalizeUrl(value);
+  if (!normalized) return "";
+  const url = new URL(normalized);
+  return url.host.replace(/^www\./, "") + url.pathname.replace(/\/$/, "") + url.search;
 }
 
 function domain(url) {
